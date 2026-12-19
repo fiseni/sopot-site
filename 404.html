@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+	<meta charset="utf-8">
+	<title>Sopot &mdash; Page not found</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<script>
+		// The site used to be served as .php pages. Send old links and
+		// bookmarks (e.g. /about.php, /en/contact.php) to the .html pages.
+		(function () {
+			var path = window.location.pathname;
+			if (/\.php$/i.test(path)) {
+				window.location.replace(path.replace(/\.php$/i, '.html') + window.location.search + window.location.hash);
+			}
+		}());
+	</script>
+	<style>
+		body { margin: 0; padding: 15vh 20px 0; font-family: Roboto, Arial, sans-serif; font-weight: 300; color: #000; text-align: center; }
+		h1 { font-weight: 300; font-size: 40px; margin: 0 0 15px; }
+		p { font-size: 16px; line-height: 1.8; color: #666; }
+		a { color: #228896; text-decoration: none; }
+		a:hover { text-decoration: underline; }
+	</style>
+	</head>
+	<body>
+		<h1>Page not found</h1>
+		<p>The page you are looking for does not exist or has been moved.</p>
+		<p><a href="/">Back to the home page</a></p>
+	</body>
+</html>
