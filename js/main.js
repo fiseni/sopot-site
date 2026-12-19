@@ -154,10 +154,9 @@
 
 	// Contact form.
 	// The site is fully static, so messages are delivered through Web3Forms
-	// (https://web3forms.com) instead of a server-side script. The access key
-	// only identifies which inbox receives the messages; it is meant to be
-	// public, so it is safe to keep it here.
-	var WEB3FORMS_ACCESS_KEY = '5437f2e5-9821-4978-b910-e23fc390a85f';
+	// (https://web3forms.com) instead of a server-side script. The form itself,
+	// including its access key, lives in the contact pages; this only sends it
+	// without leaving the page and reports the outcome.
 	var CONTACT_EMAIL = 'contact@sopot.com.mk';
 
 	var contactForm = function() {
@@ -171,11 +170,13 @@
 			$('#message').html("<p>Thank you for contacting us. We will get back to you soon!</p>");
 		};
 
-		var showError = function() {
-			$('#form-status').html(
-				"<div class='alert alert-danger'>Sorry, your message could not be sent. Please try again, or email us at " +
-				"<a href='mailto:" + CONTACT_EMAIL + "'>" + CONTACT_EMAIL + "</a>.</div>"
-			);
+		// reason: the explanation returned by Web3Forms, when there is one.
+		var showError = function(reason) {
+			var $alert = $("<div class='alert alert-danger'></div>");
+			$alert.append(document.createTextNode("Sorry, your message could not be sent" + (reason ? " (" + reason + ")" : "") + ". Please try again, or email us at "));
+			$alert.append($("<a></a>").attr('href', 'mailto:' + CONTACT_EMAIL).text(CONTACT_EMAIL));
+			$alert.append(document.createTextNode("."));
+			$('#form-status').empty().append($alert);
 		};
 
 		var showCaptchaReminder = function() {
@@ -200,11 +201,17 @@
 			submitHandler: function(form) {
 				var $form = $(form);
 				var $submit = $form.find("input[type='submit']");
+				var data = {};
 
-				// hCaptcha is enabled for this form in the Web3Forms dashboard, so every
-				// submission must carry the token the captcha widget puts in the form.
-				var captchaToken = $form.find("[name='h-captcha-response']").val();
-				if (!captchaToken) {
+				// Collect every field of the form, including the access key and the
+				// token the captcha widget adds, as a plain object.
+				$.each($form.serializeArray(), function(i, field) {
+					data[field.name] = field.value;
+				});
+
+				// hCaptcha is enabled for this form in the Web3Forms dashboard, so a
+				// submission without the captcha token is always rejected.
+				if (!data['h-captcha-response']) {
 					showCaptchaReminder();
 					return false;
 				}
@@ -212,36 +219,34 @@
 				$('#form-status').empty();
 				$submit.prop('disabled', true);
 
-				$.ajax({
-					type: "POST",
-					url: "https://api.web3forms.com/submit",
-					contentType: "application/json",
-					dataType: "json",
-					data: JSON.stringify({
-						access_key: WEB3FORMS_ACCESS_KEY,
-						subject: "Contact Form Sopot",
-						name: $form.find("[name='name']").val(),
-						email: $form.find("[name='email']").val(),
-						phone: $form.find("[name='phone']").val(),
-						message: $form.find("[name='message']").val(),
-						"h-captcha-response": captchaToken
-					})
-				}).done(function(response) {
-					if (response && response.success) {
-						showThanks(form);
-					} else {
-						sendFailed();
+				var sendFailed = function(response) {
+					var reason = response && ((response.body && response.body.message) || response.message || response.error);
+					if (window.console) {
+						console.error('Contact form was rejected:', response);
 					}
-				}).fail(sendFailed);
-
-				function sendFailed() {
 					$submit.prop('disabled', false);
-					showError();
+					showError(reason);
 					// A captcha token can only be used once, so ask for a fresh one.
 					if (window.hcaptcha) {
 						window.hcaptcha.reset();
 					}
-				}
+				};
+
+				$.ajax({
+					type: "POST",
+					url: $form.attr('action'),
+					contentType: "application/json",
+					dataType: "json",
+					data: JSON.stringify(data)
+				}).done(function(response) {
+					if (response && response.success) {
+						showThanks(form);
+					} else {
+						sendFailed(response);
+					}
+				}).fail(function(xhr) {
+					sendFailed(xhr.responseJSON || { message: xhr.status ? 'error ' + xhr.status : '' });
+				});
 
 				return false; // block the normal submit, the form is sent with ajax
 			}

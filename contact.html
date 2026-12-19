@@ -109,7 +109,13 @@
 						<h2>Get In Touch</h2>
 					</div>
 				</div>
-				<form id="contact--form" name="contact--form" method="POST">
+				<!--
+					Static contact form, delivered by Web3Forms (https://web3forms.com).
+					The access_key identifies the form in the Web3Forms dashboard. It is public by design.
+				-->
+				<form id="contact--form" name="contact--form" action="https://api.web3forms.com/submit" method="POST">
+					<input type="hidden" name="access_key" value="5437f2e5-9821-4978-b910-e23fc390a85f">
+					<input type="hidden" name="subject" value="Contact Form Sopot">
 					<div class="row">
 						<div class="col-md-12">
 							<div class="row">
@@ -168,7 +174,7 @@
 	<script src="js/jquery.flexslider-min.js"></script>
 	
 	<!-- MAIN JS -->
-	<script src="js/main.js"></script>
+	<script src="js/main.js?v=3"></script>
 	<!-- Web3Forms captcha (hCaptcha) for the contact form -->
 	<script src="https://web3forms.com/client/script.js" async defer></script>
 
