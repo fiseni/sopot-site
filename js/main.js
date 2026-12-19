@@ -178,6 +178,10 @@
 			);
 		};
 
+		var showCaptchaReminder = function() {
+			$('#form-status').html("<div class='alert alert-warning'>Please tick the captcha checkbox before sending.</div>");
+		};
+
 		$contactForm.validate({
 			rules: {
 
@@ -197,9 +201,11 @@
 				var $form = $(form);
 				var $submit = $form.find("input[type='submit']");
 
-				// Only bots tick the hidden honeypot checkbox: drop those silently.
-				if ($form.find("input[name='botcheck']").prop('checked')) {
-					showThanks(form);
+				// hCaptcha is enabled for this form in the Web3Forms dashboard, so every
+				// submission must carry the token the captcha widget puts in the form.
+				var captchaToken = $form.find("[name='h-captcha-response']").val();
+				if (!captchaToken) {
+					showCaptchaReminder();
 					return false;
 				}
 
@@ -217,19 +223,25 @@
 						name: $form.find("[name='name']").val(),
 						email: $form.find("[name='email']").val(),
 						phone: $form.find("[name='phone']").val(),
-						message: $form.find("[name='message']").val()
+						message: $form.find("[name='message']").val(),
+						"h-captcha-response": captchaToken
 					})
 				}).done(function(response) {
 					if (response && response.success) {
 						showThanks(form);
 					} else {
-						$submit.prop('disabled', false);
-						showError();
+						sendFailed();
 					}
-				}).fail(function() {
+				}).fail(sendFailed);
+
+				function sendFailed() {
 					$submit.prop('disabled', false);
 					showError();
-				});
+					// A captcha token can only be used once, so ask for a fresh one.
+					if (window.hcaptcha) {
+						window.hcaptcha.reset();
+					}
+				}
 
 				return false; // block the normal submit, the form is sent with ajax
 			}
